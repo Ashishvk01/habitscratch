@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HabitScratch</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e293b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HabitScratch">
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* A subtle "scratched" texture/animation effect */
+        .scratched {
+            position: relative;
+            overflow: hidden;
+        }
+        .scratched::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 3px,
+                rgba(255, 255, 255, 0.4) 3px,
+                rgba(255, 255, 255, 0.4) 6px
+            );
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+    <div class="max-w-6xl mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="mb-8 border-b border-slate-200 pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">HabitScratch</h1>
+                <p class="text-slate-500 text-sm mt-1">Scratch off days to track your activities and see yearly statistics.</p>
+            </div>
+            <!-- Quick Year/Month Selector -->
+            <div class="flex items-center gap-2 bg-white shadow-sm border border-slate-200 rounded-lg p-1.5 text-sm">
+                <button onclick="changeMonth(-1)" class="p-1.5 hover:bg-slate-100 rounded transition">&larr;</button>
+                <span id="current-calendar-label" class="font-semibold px-2 min-w-[120px] text-center">June 2026</span>
+                <button onclick="changeMonth(1)" class="p-1.5 hover:bg-slate-100 rounded transition">&rarr;</button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <!-- Sidebar: Habit Selector -->
+            <div class="lg:col-span-1 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between min-h-[400px]">
+                <div>
+                    <h2 class="font-bold text-slate-900 mb-4 text-lg">Your Habit Calendars</h2>
+                    <div id="habit-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        <!-- Habit buttons dynamically injected here -->
+                    </div>
+                </div>
+
+                <!-- Add New Habit Form -->
+                <div class="mt-6 pt-6 border-t border-slate-100">
+                    <h3 class="text-sm font-semibold text-slate-700 mb-2">Create New Habit</h3>
+                    <form id="add-habit-form" onsubmit="createNewHabit(event)" class="space-y-3">
+                        <input type="text" id="new-habit-name" placeholder="e.g., Eaten Out, Gym" required 
+                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div class="flex gap-2">
+                            <select id="new-habit-color" class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="red">🔴 Red (e.g., Eating Out)</option>
+                                <option value="emerald">🟢 Green</option>
+                                <option value="blue">🔵 Blue</option>
+                                <option value="amber">🟡 Amber</option>
+                                <option value="purple">🟣 Purple</option>
+                            </select>
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-4 rounded-lg transition shrink-0">Add</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Main Panel: Calendar and Stats -->
+            <div class="lg:col-span-3 space-y-8">
+                <!-- Calendar Card -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex items-center gap-3">
+                            <span id="habit-indicator" class="w-4 h-4 rounded-full bg-red-500"></span>
+                            <h2 id="active-habit-title" class="text-xl font-bold text-slate-900">Eating Out Tracker</h2>
+                        </div>
+                        <button onclick="deleteCurrentHabit()" id="delete-btn" class="text-xs text-red-500 hover:text-red-700 hover:underline">Delete Calendar</button>
+                    </div>
+
+                    <!-- Day of Week Headers -->
+                    <div class="grid grid-cols-7 gap-2 mb-2 text-center text-xs font-semibold text-slate-400 tracking-wider">
+                        <div>SUN</div><div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div>SAT</div>
+                    </div>
+
+                    <!-- Calendar Grid -->
+                    <div id="calendar-grid" class="grid grid-cols-7 gap-2">
+                        <!-- Grid cells injected here -->
+                    </div>
+                </div>
+
+                <!-- Statistics Panel -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Monthly Stats -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-400 tracking-wider uppercase mb-1">Monthly Stats</h3>
+                            <p id="month-stat-label" class="text-slate-500 text-xs">For June 2026</p>
+                        </div>
+                        <div class="my-4">
+                            <span id="monthly-count" class="text-5xl font-extrabold text-slate-900">0</span>
+                            <span class="text-slate-500 font-medium"> days</span>
+                        </div>
+                        <p class="text-xs text-slate-400" id="monthly-percentage-text">You "scratched" 0% of this month.</p>
+                    </div>
+
+                    <!-- Yearly Stats -->
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <h3 class="text-sm font-bold text-slate-400 tracking-wider uppercase mb-1">Yearly Summary</h3>
+                        <p id="year-stat-label" class="text-slate-500 text-xs mb-4">Total days in 2026</p>
+                        
+                        <div class="flex items-baseline gap-1 mb-4">
+                            <span id="yearly-count" class="text-4xl font-extrabold text-slate-900">0</span>
+                            <span class="text-slate-500 font-medium text-sm">total active days</span>
+                        </div>
+
+                        <!-- Mini Month-by-Month Breakdown -->
+                        <div id="yearly-breakdown" class="grid grid-cols-4 gap-2 text-center text-[10px] font-medium text-slate-600">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Set the app to default to June 2026 as per user context
+        let currentYear = 2026;
+        let currentMonth = 5; // June is index 5 (0-indexed)
+
+        // Default initial data if localStorage is empty
+        const defaultHabits = [
+            {
+                id: 'eating-out-123',
+                name: 'Eaten Out',
+                color: 'red',
+                history: {
+                    '2026-06-01': true,
+                    '2026-06-05': true,
+                    '2026-05-12': true,
+                    '2026-05-20': true,
+                }
+            },
+            {
+                id: 'gym-456',
+                name: 'Gym Workout',
+                color: 'emerald',
+                history: {
+                    '2026-06-02': true,
+                    '2026-06-04': true,
+                }
+            }
+        ];
+
+        let habits = [];
+        let activeHabitId = '';
+
+        const monthNames = [
+            "January", "February", "March", "April", "May", "June", 
+            "July", "August", "September", "October", "November", "December"
+        ];
+
+        // Tailwinds class map for colors
+        const colorClasses = {
+            red: { bg: 'bg-rose-500', text: 'text-rose-600', ring: 'focus:ring-rose-500', hoverBg: 'hover:bg-rose-100' },
+            emerald: { bg: 'bg-emerald-500', text: 'text-emerald-600', ring: 'focus:ring-emerald-500', hoverBg: 'hover:bg-emerald-100' },
+            blue: { bg: 'bg-blue-500', text: 'text-blue-600', ring: 'focus:ring-blue-500', hoverBg: 'hover:bg-blue-100' },
+            amber: { bg: 'bg-amber-500', text: 'text-amber-600', ring: 'focus:ring-amber-500', hoverBg: 'hover:bg-amber-100' },
+            purple: { bg: 'bg-indigo-500', text: 'text-indigo-600', ring: 'focus:ring-indigo-500', hoverBg: 'hover:bg-indigo-100' }
+        };
+
+        // Initialize the App
+        function init() {
+            const stored = localStorage.getItem('habitTrackerData');
+            if (stored) {
+                try {
+                    habits = JSON.parse(stored);
+                } catch (e) {
+                    habits = defaultHabits;
+                }
+            } else {
+                habits = defaultHabits;
+                saveToLocalStorage();
+            }
+
+            if (habits.length > 0) {
+                activeHabitId = habits[0].id;
+            }
+            
+            updateUI();
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('habitTrackerData', JSON.stringify(habits));
+        }
+
+        function updateUI() {
+            renderHabitList();
+            renderCalendarHeader();
+            renderCalendar();
+            renderStats();
+        }
+
+        // Render Sidebar habit selector
+        function renderHabitList() {
+            const container = document.getElementById('habit-list');
+            container.innerHTML = '';
+
+            habits.forEach(habit => {
+                const colorObj = colorClasses[habit.color] || colorClasses.red;
+                const isActive = habit.id === activeHabitId;
+                
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-3 rounded-xl flex items-center justify-between transition-all ${
+                    isActive 
+                    ? 'bg-slate-100 border border-slate-300 font-bold' 
+                    : 'hover:bg-slate-50 border border-transparent font-medium text-slate-600'
+                }`;
+                btn.onclick = () => {
+                    activeHabitId = habit.id;
+                    updateUI();
+                };
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="w-3.5 h-3.5 rounded-full ${colorObj.bg}"></span>
+                        <span class="truncate">${habit.name}</span>
+                    </div>
+                    <span class="text-xs text-slate-400 bg-white border border-slate-100 px-2 py-0.5 rounded-full">
+                        ${Object.keys(habit.history).length} days
+                    </span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // Render standard headers
+        function renderCalendarHeader() {
+            document.getElementById('current-calendar-label').innerText = `${monthNames[currentMonth]} ${currentYear}`;
+            
+            const activeHabit = habits.find(h => h.id === activeHabitId);
+            const deleteBtn = document.getElementById('delete-btn');
+            
+            if (activeHabit) {
+                document.getElementById('active-habit-title').innerText = activeHabit.name;
+                const colorObj = colorClasses[activeHabit.color] || colorClasses.red;
+                
+                // Set the status bubble color
+                const indicator = document.getElementById('habit-indicator');
+                indicator.className = `w-4 h-4 rounded-full ${colorObj.bg}`;
+                deleteBtn.classList.remove('hidden');
+            } else {
+                document.getElementById('active-habit-title').innerText = "Create a habit calendar";
+                document.getElementById('habit-indicator').className = "w-4 h-4 rounded-full bg-slate-200";
+                deleteBtn.classList.add('hidden');
+            }
+        }
+
+        // Generate and render calendar grid
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const activeHabit = habits.find(h => h.id === activeHabitId);
+            if (!activeHabit) {
+                grid.innerHTML = '<div class="col-span-7 py-12 text-center text-slate-400 text-sm">Please select or add a habit calendar from the sidebar to start scratching off days.</div>';
+                return;
+            }
+
+            // Calculation for calendar layout
+            const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+            const numberOfDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            const colorObj = colorClasses[activeHabit.color] || colorClasses.red;
+
+            // Empty spacing padding for starting offset
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = "aspect-square bg-slate-50/50 rounded-lg border border-dashed border-slate-100";
+                grid.appendChild(emptyCell);
+            }
+
+            // Days of the month
+            for (let day = 1; day <= numberOfDays; day++) {
+                const dateStr = formatDate(currentYear, currentMonth, day);
+                const isScratched = !!activeHabit.history[dateStr];
+
+                const dayBtn = document.createElement('button');
+                dayBtn.type = "button";
+                dayBtn.className = `aspect-square rounded-xl text-sm font-semibold flex flex-col items-center justify-center border transition-all duration-150 relative ${
+                    isScratched 
+                    ? `${colorObj.bg} text-white border-transparent shadow-sm scratched` 
+                    : `bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300`
+                }`;
+
+                dayBtn.onclick = () => toggleDay(dateStr);
+                dayBtn.innerHTML = `
+                    <span>${day}</span>
+                    ${isScratched ? '<span class="text-[9px] opacity-90 mt-0.5">✔</span>' : ''}
+                `;
+                grid.appendChild(dayBtn);
+            }
+        }
+
+        // Toggle scratched date state
+        function toggleDay(dateStr) {
+            const activeHabit = habits.find(h => h.id === activeHabitId);
+            if (!activeHabit) return;
+
+            if (activeHabit.history[dateStr]) {
+                delete activeHabit.history[dateStr];
+            } else {
+                activeHabit.history[dateStr] = true;
+            }
+
+            saveToLocalStorage();
+            updateUI();
+        }
+
+        // Calculate and render stats
+        function renderStats() {
+            const activeHabit = habits.find(h => h.id === activeHabitId);
+            
+            // Labels update
+            document.getElementById('month-stat-label').innerText = `For ${monthNames[currentMonth]} ${currentYear}`;
+            document.getElementById('year-stat-label').innerText = `Total days in ${currentYear}`;
+
+            if (!activeHabit) {
+                document.getElementById('monthly-count').innerText = "0";
+                document.getElementById('monthly-percentage-text').innerText = "Select a habit to view percentages.";
+                document.getElementById('yearly-count').innerText = "0";
+                document.getElementById('yearly-breakdown').innerHTML = '';
+                return;
+            }
+
+            // Monthly stats calculation
+            const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
+            let monthlyCount = 0;
+            Object.keys(activeHabit.history).forEach(date => {
+                if (date.startsWith(monthPrefix)) {
+                    monthlyCount++;
+                }
+            });
+
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const percent = Math.round((monthlyCount / daysInMonth) * 100);
+
+            document.getElementById('monthly-count').innerText = monthlyCount;
+            document.getElementById('monthly-percentage-text').innerText = `You marked this activity on ${percent}% of the days this month.`;
+
+            // Yearly stats calculation
+            let yearlyCount = 0;
+            const monthCounts = Array(12).fill(0);
+
+            Object.keys(activeHabit.history).forEach(date => {
+                const parts = date.split('-');
+                if (parseInt(parts[0]) === currentYear) {
+                    yearlyCount++;
+                    const mIndex = parseInt(parts[1]) - 1;
+                    monthCounts[mIndex]++;
+                }
+            });
+
+            document.getElementById('yearly-count').innerText = yearlyCount;
+
+            // Generate monthly grid breakdown
+            const breakdownContainer = document.getElementById('yearly-breakdown');
+            breakdownContainer.innerHTML = '';
+
+            monthNames.forEach((month, index) => {
+                const count = monthCounts[index];
+                const active = index === currentMonth;
+                const mCell = document.createElement('div');
+                mCell.className = `p-2 rounded-lg border flex flex-col justify-between ${
+                    active 
+                    ? 'border-blue-500 bg-blue-50/50 text-blue-700' 
+                    : 'border-slate-100 bg-slate-50 text-slate-500'
+                }`;
+                mCell.innerHTML = `
+                    <div class="font-bold text-[9px] uppercase tracking-wider">${month.substring(0, 3)}</div>
+                    <div class="text-xs font-extrabold text-slate-800 mt-1">${count}d</div>
+                `;
+                breakdownContainer.appendChild(mCell);
+            });
+        }
+
+        // Add a new habit
+        function createNewHabit(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('new-habit-name');
+            const colorSelect = document.getElementById('new-habit-color');
+
+            const newHabit = {
+                id: 'habit-' + Date.now(),
+                name: nameInput.value.trim(),
+                color: colorSelect.value,
+                history: {}
+            };
+
+            habits.push(newHabit);
+            activeHabitId = newHabit.id;
+            
+            // Reset input form
+            nameInput.value = '';
+            
+            saveToLocalStorage();
+            updateUI();
+        }
+
+        // Delete active habit
+        function deleteCurrentHabit() {
+            if (!activeHabitId) return;
+            const habitIndex = habits.findIndex(h => h.id === activeHabitId);
+            if (habitIndex === -1) return;
+
+            const confirmDelete = confirm(`Are you sure you want to delete the "${habits[habitIndex].name}" tracker? All history will be lost.`);
+            if (!confirmDelete) return;
+
+            habits.splice(habitIndex, 1);
+            activeHabitId = habits.length > 0 ? habits[0].id : '';
+
+            saveToLocalStorage();
+            updateUI();
+        }
+
+        // Navigate dates
+        function changeMonth(offset) {
+            currentMonth += offset;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear += 1;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear -= 1;
+            }
+            updateUI();
+        }
+
+        // Helper to stringify date objects into YYYY-MM-DD
+        function formatDate(year, month, day) {
+            const m = String(month + 1).padStart(2, '0');
+            const d = String(day).padStart(2, '0');
+            return `${year}-${m}-${d}`;
+        }
+
+        // Boot
+        window.onload = init;
+
+        // Register service worker for offline/PWA support
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js');
+        }
+    </script>
+</body>
+</html>
