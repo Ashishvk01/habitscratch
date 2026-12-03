@@ -1,5 +1,5 @@
-const CACHE = 'habitscratch-v2';
-const ASSETS = ['./index.html', './manifest.json'];
+const CACHE = 'habitscratch-v3';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
@@ -15,7 +15,14 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   // Network first, fall back to cache — so updates show immediately
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
+    fetch(e.request).then(res => {
+      if (res.ok && new URL(e.request.url).origin === location.origin) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });

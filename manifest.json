@@ -1,11 +1,11 @@
 {
   "name": "HabitScratch",
   "short_name": "HabitScratch",
-  "description": "Scratch off days to track your habits",
-  "start_url": "./index.html",
+  "description": "Scratch off the days you show up, and log money, counts and time",
+  "start_url": "./index.html#today",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#1e293b",
+  "background_color": "#141118",
+  "theme_color": "#141118",
   "orientation": "portrait",
   "icons": [
     {
